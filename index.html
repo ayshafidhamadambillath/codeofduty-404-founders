@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BriefReady — Universal Tailored Client Brief &amp; Live Website Preview</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #f5f3ff 0%, #eff6ff 35%, #ecfdf5 70%, #fff7ed 100%);
+            background-attachment: fixed;
+        }
+        html.dark body {
+            background: linear-gradient(135deg, #0f172a 0%, #111827 50%, #0b1120 100%);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: 0 10px 30px -10px rgba(99, 102, 241, 0.12);
+        }
+        html.dark .glass-card {
+            background: rgba(30, 41, 59, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+        .toast-enter { transform: translateY(16px); opacity: 0; pointer-events: none; }
+        .toast-show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 dark:text-slate-100 antialiased overflow-x-hidden">
+    <header class="sticky top-0 z-30 glass-card border-b border-slate-200/70 dark:border-slate-700/50 rounded-b-2xl mx-2 sm:mx-4 mt-2">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white font-extrabold shadow-md">B</div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">BriefReady</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Tailored questions &bull; Deliverables checklist &bull; Editable brief &amp; preview</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-sample="clinic" class="sample-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-100 hover:bg-teal-200 text-teal-900 cursor-pointer">Dental Clinic</button>
+                <button type="button" data-sample="florist" class="sample-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-pink-100 hover:bg-pink-200 text-pink-900 cursor-pointer">Petal &amp; Stem</button>
+                <button type="button" data-sample="saas" class="sample-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-100 hover:bg-indigo-200 text-indigo-900 cursor-pointer">MetricFlow</button>
+                <button id="themeToggle" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer border border-slate-200 dark:border-slate-700">Toggle Theme</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-6">
+        <section class="glass-card rounded-2xl p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold">1. Paste Client Request</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pick a sample or paste any request—the brief and live preview adapt strictly to what the client stated.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="newRequestBtn" type="button" class="text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-200 px-3 py-1.5 rounded-lg cursor-pointer">New Request</button>
+                    <button id="clearBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg cursor-pointer">Clear</button>
+                </div>
+            </div>
+            <textarea id="rawRequestInput" rows="4" placeholder="Example: I want a simple furniture shop website" class="w-full rounded-xl p-3.5 text-sm bg-white/90 dark:bg-slate-900/80 border border-indigo-200 dark:border-slate-700 resize-y"></textarea>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-2 text-xs">
+                    <span id="detectedDomainBadge" class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200 font-semibold">Subject: Waiting</span>
+                    <span id="detectedFeaturesBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">Stated items: none</span>
+                </div>
+                <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                    <input id="clientNameInput" type="text" placeholder="Optional brand name (leave blank to derive)" class="flex-1 sm:w-64 rounded-xl px-3 py-2 text-sm bg-white/90 dark:bg-slate-900/80 border border-indigo-200 dark:border-slate-700">
+                    <button id="analyzeBtn" type="button" class="px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 shadow cursor-pointer">Analyze &amp; Build</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="glass-card rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="text-sm sm:text-base font-bold">Saved Requests &amp; Websites <span id="queueCountBadge" class="ml-1 text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">0</span></h2>
+                <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full">Auto-saved to browser</span>
+            </div>
+            <div id="queueList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+        <section id="resultsWorkspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+                <div class="glass-card rounded-2xl p-4 sm:p-5">
+                    <h3 class="text-sm font-bold mb-2">Original Request (Quoted)</h3>
+                    <blockquote id="verbatimDisplay" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border-l-4 border-indigo-500 text-sm italic text-slate-700 dark:text-slate-200 whitespace-pre-wrap"></blockquote>
+                    <div class="mt-4 pt-4 border-t border-slate-200/70 dark:border-slate-700/70">
+                        <label for="clientReplyInput" class="block text-xs font-bold uppercase text-indigo-700 dark:text-indigo-300 mb-2">Paste Client Reply</label>
+                        <textarea id="clientReplyInput" rows="4" placeholder="Paste numbered (1. ...) or labeled answers. Greetings like 'Hi,' are ignored." class="w-full rounded-xl p-3 text-sm bg-white/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 resize-y"></textarea>
+                        <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex gap-2">
+                                <button id="saveReplyBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white cursor-pointer">Apply Answers</button>
+                                <button id="clearAnswersBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">Reset Round</button>
+                            </div>
+                            <span id="replyStatus" class="text-xs font-semibold">Ready</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="glass-card rounded-2xl p-3 text-center border-t-4 border-emerald-400">
+                        <div id="countConfirmed" class="text-2xl font-extrabold text-emerald-600">0</div>
+                        <div class="text-[11px] font-semibold uppercase text-slate-500">Confirmed</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-3 text-center border-t-4 border-rose-400">
+                        <div id="countUnclear" class="text-2xl font-extrabold text-rose-600">0</div>
+                        <div class="text-[11px] font-semibold uppercase text-slate-500">Unclear</div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-3 text-center border-t-4 border-amber-400">
+                        <div id="countFollowups" class="text-2xl font-extrabold text-amber-600">0</div>
+                        <div class="text-[11px] font-semibold uppercase text-slate-500">Missing</div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+                    <h3 class="text-sm font-bold">Requirement Triage</h3>
+                    <div>
+                        <div class="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300 mb-1">Confirmed Requirements</div>
+                        <ul id="confirmedList" class="text-xs space-y-1 text-slate-700 dark:text-slate-200 list-disc pl-4"></ul>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold uppercase text-rose-700 dark:text-rose-300 mb-1">Unclear Wording (Needs Clarification)</div>
+                        <ul id="unclearList" class="text-xs space-y-1 text-slate-700 dark:text-slate-200 list-disc pl-4"></ul>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold uppercase text-amber-700 dark:text-amber-300 mb-1">Decisions Still Missing</div>
+                        <ul id="missingList" class="text-xs space-y-1 text-slate-700 dark:text-slate-200 list-disc pl-4"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 space-y-5">
+                <div class="glass-card rounded-2xl p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-bold">2. Client Questions, Deliverables Checklist &amp; Verification</h3>
+                            <p class="text-xs text-slate-500">Check off deliverables, edit answers, and copy client follow-up questions.</p>
+                        </div>
+                        <button id="copyFollowupBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 text-amber-900 cursor-pointer">Copy Client Questions</button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-3 border-b border-slate-200/70 dark:border-slate-700/70">
+                        <div id="roundPills" class="flex flex-wrap gap-1.5"></div>
+                        <div class="flex gap-2">
+                            <button id="prevRoundBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">Prev</button>
+                            <button id="nextRoundBtn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer">Next Round &rarr;</button>
+                        </div>
+                    </div>
+                    <div id="roundAuditBanner" class="mb-3 p-3 rounded-xl border text-xs sm:text-sm font-semibold"></div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                                    <th class="py-2 pr-3">Question &amp; Answer</th>
+                                    <th class="py-2 px-3">Deliverables Checklist</th>
+                                    <th class="py-2 px-3">Status</th>
+                                    <th class="py-2 pl-3">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="followupTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-700/70 flex gap-2">
+                        <input id="customRoundQInput" type="text" placeholder="Add a custom question / deliverable..." class="flex-1 rounded-xl px-3 py-2 text-sm bg-white/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700">
+                        <button id="addRoundQBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white cursor-pointer">Add Q</button>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 sm:p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div>
+                            <h3 class="text-sm font-bold">3. Editable Draft Brief</h3>
+                            <p class="text-xs text-slate-500">Edit any line directly below—your edits auto-save and copy cleanly.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="regenBriefBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 cursor-pointer">Sync from Table</button>
+                            <button id="copyBriefBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white cursor-pointer">Copy Brief</button>
+                        </div>
+                    </div>
+                    <textarea id="draftBriefText" rows="16" class="w-full rounded-xl p-3.5 text-xs sm:text-sm font-mono bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 resize-y"></textarea>
+                </div>
+
+                <div class="glass-card rounded-2xl p-4 sm:p-5 border-t-4 border-indigo-500">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold">4. Live Storefront Preview &amp; Export</h3>
+                            <p id="previewTemplateLabel" class="text-xs text-slate-500">Live Preview</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="updatePreviewBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white cursor-pointer">Update Preview</button>
+                            <button id="saveSnapshotBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">Save Snapshot</button>
+                            <button id="downloadSiteBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-purple-600 text-white cursor-pointer">Download index.html</button>
+                        </div>
+                    </div>
+                    <iframe id="sitePreviewFrame" title="Preview" class="mt-3 w-full h-[580px] rounded-xl border border-slate-200 bg-white" sandbox="allow-scripts"></iframe>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-50 toast-enter transition-all duration-300 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-sm font-semibold">
+        <span id="toastMessage">Done</span>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+            const STORAGE_KEY = 'briefready_client_queue_v15';
+            const END_SCRIPT = '</scr' + 'ipt>';
+
+            const JUDGE_SAMPLES = {
+                clinic: {
+                    label: 'Harbor Dental Studio',
+                    raw: 'Need a booking page for our dental clinic with root canal, clear aligners, insurance info, and evening slots on WhatsApp.'
+                },
+                florist: {
+                    label: 'Petal & Stem',
+                    raw: 'Hi, I own a flower shop and need a site for bouquets, weddings, and same-day delivery with a budget around ₹35,000.'
+                },
+                saas: {
+                    label: 'MetricFlow',
+                    raw: 'Launching a B2B analytics SaaS next month with pricing tiers, live demo booking, and API docs signup.'
+                }
+            };
+
+            let queueItems = loadQueue();
+            let activeId = null;
+            let toastTimer = null;
+
+            const rawInput = document.getElementById('rawRequestInput');
+            const clientNameInput = document.getElementById('clientNameInput');
+            const detectedDomainBadge = document.getElementById('detectedDomainBadge');
+            const detectedFeaturesBadge = document.getElementById('detectedFeaturesBadge');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const newRequestBtn = document.getElementById('newRequestBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const themeToggle = document.getElementById('themeToggle');
+            const queueList = document.getElementById('queueList');
+            const queueCountBadge = document.getElementById('queueCountBadge');
+            const resultsWorkspace = document.getElementById('resultsWorkspace');
+            const verbatimDisplay = document.getElementById('verbatimDisplay');
+            const clientReplyInput = document.getElementById('clientReplyInput');
+            const saveReplyBtn = document.getElementById('saveReplyBtn');
+            const clearAnswersBtn = document.getElementById('clearAnswersBtn');
+            const replyStatus = document.getElementById('replyStatus');
+            const countConfirmed = document.getElementById('countConfirmed');
+            const countUnclear = document.getElementById('countUnclear');
+            const countFollowups = document.getElementById('countFollowups');
+            const confirmedList = document.getElementById('confirmedList');
+            const unclearList = document.getElementById('unclearList');
+            const missingList = document.getElementById('missingList');
+            const roundPills = document.getElementById('roundPills');
+            const prevRoundBtn = document.getElementById('prevRoundBtn');
+            const nextRoundBtn = document.getElementById('nextRoundBtn');
+            const roundAuditBanner = document.getElementById('roundAuditBanner');
+            const followupTableBody = document.getElementById('followupTableBody');
+            const customRoundQInput = document.getElementById('customRoundQInput');
+            const addRoundQBtn = document.getElementById('addRoundQBtn');
+            const draftBriefText = document.getElementById('draftBriefText');
+            const regenBriefBtn = document.getElementById('regenBriefBtn');
+            const copyFollowupBtn = document.getElementById('copyFollowupBtn');
+            const copyBriefBtn = document.getElementById('copyBriefBtn');
+            const previewTemplateLabel = document.getElementById('previewTemplateLabel');
+            const sitePreviewFrame = document.getElementById('sitePreviewFrame');
+            const updatePreviewBtn = document.getElementById('updatePreviewBtn');
+            const saveSnapshotBtn = document.getElementById('saveSnapshotBtn');
+            const downloadSiteBtn = document.getElementById('downloadSiteBtn');
+
+            function loadQueue() {
+                try {
+                    const p = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                    return Array.isArray(p) ? p : [];
+                } catch (_) { return []; }
+            }
+            function persistQueue() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(queueItems)); } catch (_) {} }
+            function showToast(msg) {
+                const t = document.getElementById('toast');
+                document.getElementById('toastMessage').textContent = msg;
+                t.classList.remove('toast-enter'); t.classList.add('toast-show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () { t.classList.remove('toast-show'); t.classList.add('toast-enter'); }, 2200);
+            }
+            function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+            function stripMd(s) { return String(s || '').replace(/\*\*/g, '').replace(/^#+\s*/g, '').replace(/^\s*[-*•]\s*/g, '').trim(); }
+            function isGreeting(line) {
+                const s = stripMd(line).toLowerCase();
+                return !s || /^(hi|hello|hey|thanks|thank you)[,!. ]*$/i.test(s) || /^(here are my answers|my answers)/i.test(s);
+            }
+            function titleCase(s) {
+                return String(s || '').trim().replace(/\s+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+            }
+
+            function deriveSubjectFromRequest(raw) {
+                const text = String(raw || '').replace(/^(hi|hello|hey)[,!. ]+/i, '').trim();
+                const nounMatch = text.match(/\b([a-z0-9&'\-]+(?:\s+[a-z0-9&'\-]+)?\s+(?:shop|store|salon|parlour|parlor|clinic|agency|studio|bakery|boutique|cafe|restaurant|gym|pharmacy|workshop|service|app|platform|saas))\b/i);
+                if (nounMatch) {
+                    const phrase = nounMatch[1]
+                        .replace(/^(?:a|an|the|my|our|simple|small|basic|new|local|online)\s+/i, '')
+                        .trim();
+                    return {
+                        label: titleCase(phrase),
+                        lower: phrase.toLowerCase(),
+                        accent: pickAccent(phrase.toLowerCase())
+                    };
+                }
+                const cleaned = text
+                    .replace(/\b(i want|i need|please make|build|create|launch|we need|a|an|the|simple|small|website|site|page|for|our|my)\b/gi, ' ')
+                    .replace(/[^a-z0-9\s&-]/gi, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                const words = cleaned.split(' ').filter(Boolean).slice(0, 3).join(' ');
+                const finalLabel = words ? titleCase(words) : 'Client Request';
+                return {
+                    label: finalLabel,
+                    lower: finalLabel.toLowerCase(),
+                    accent: pickAccent(finalLabel.toLowerCase())
+                };
+            }
+
+            function pickAccent(lower) {
+                if (/furniture|wood|interior|home|decor/.test(lower)) return '#92400e';
+                if (/dental|clinic|health|doctor|medical/.test(lower)) return '#0f766e';
+                if (/flower|florist|petal|wedding|bakery/.test(lower)) return '#be185d';
+                if (/saas|software|analytics|api|tech/.test(lower)) return '#4338ca';
+                if (/travel|tour|trip|hotel/.test(lower)) return '#0284c7';
+                return '#334155';
+            }
+
+            function extractExplicitItems(raw) {
+                const text = String(raw || '').replace(/^(hi|hello|hey)[,!. ]+/i, '');
+                const listMatch = text.match(/(?:with|including|covering|featuring|showing|for)\s+([^.!?\n]+)/i);
+                const items = [];
+                if (listMatch) {
+                    listMatch[1].split(/,|and|\//i).forEach(function (part) {
+                        const clean = part
+                            .replace(/\b(website|site|page|info|information|options|details|on whatsapp|through a form|of our work)\b/gi, '')
+                            .replace(/\b(a|an|the|our|my)\b/gi, ' ')
+                            .replace(/\s+/g, ' ')
+                            .trim();
+                        if (clean.length >= 2 && clean.length <= 36) {
+                            const t = titleCase(clean);
+                            if (!items.some(function (x) { return x.toLowerCase() === t.toLowerCase(); })) {
+                                items.push(t);
+                            }
+                        }
+                    });
+                }
+                return items.slice(0, 6);
+            }
+
+            function cleanBrandName(raw, explicit, subject) {
+                const given = (explicit || '').trim();
+                if (given && given.length <= 48) return given;
+                const named = String(raw || '').match(/\b(?:called|named|at)\s+([A-Za-z0-9&'\- ]{2,32})/i);
+                if (named) {
+                    const cand = named[1].replace(/\b(website|site|page|app|with|and|on)\b.*$/i, '').trim();
+                    if (cand.length >= 2) return titleCase(cand);
+                }
+                return subject.label;
+            }
+
+            function extractSignalsFromRaw(raw) {
+                const text = String(raw || '');
+                const confirmed = [];
+                const unclear = [];
+
+                const channelMatch = text.match(/\b(whatsapp|email|phone|call|sms|telegram|zoom|portal)\b/i);
+                const budgetMatch = text.match(/(?:₹|rs\.?|\$)\s*\d[\d,.]*/i);
+                const launchMatch = text.match(/\b(next month|next week|this month|asap|soon|urgently|by [a-z]+)\b/i);
+                const vagueTerms = text.match(/\b(simple|basic|around|maybe|something like|etc\.?|some|stuff|nice|modern|clean|good|fast)\b/gi) || [];
+
+                if (budgetMatch) {
+                    if (/around|approx|roughly|maybe/i.test(text)) {
+                        unclear.push('Approximate budget "' + budgetMatch[0] + '" — confirm fixed cap or range.');
+                    } else {
+                        confirmed.push('Budget: ' + budgetMatch[0]);
+                    }
+                }
+                if (channelMatch) {
+                    if (/@|\+?\d{10,}/.test(text)) {
+                        confirmed.push('Contact channel: ' + channelMatch[0]);
+                    } else {
+                        unclear.push('Channel "' + channelMatch[0] + '" mentioned without exact number/handle.');
+                    }
+                }
+                if (launchMatch) {
+                    if (/next month|next week|soon|asap/i.test(launchMatch[0])) {
+                        unclear.push('Relative timeline "' + launchMatch[0] + '" — exact launch date not stated.');
+                    } else {
+                        confirmed.push('Timeline: ' + launchMatch[0]);
+                    }
+                }
+                const uniqueVague = Array.from(new Set(vagueTerms.map(function (v) { return v.toLowerCase(); })));
+                if (uniqueVague.length) {
+                    unclear.push('Vague wording ("' + uniqueVague.join('", "') + '") — no concrete scope or features given.');
+                }
+                return {
+                    channel: channelMatch ? channelMatch[0].trim() : '',
+                    confirmed: confirmed,
+                    unclear: unclear
+                };
+            }
+
+            function buildTailoredQuestions(item, roundNum, prevRows) {
+                if (roundNum > 1) {
+                    const missing = (prevRows || []).filter(function (r) { return !r.resolved && !r.delegated; });
+                    if (!missing.length) {
+                        return [{
+                            id: 'r' + roundNum + '_ok',
+                            key: 'signoff',
+                            deliverable: 'Final ' + item.subject.label + ' Export (index.html)',
+                            deliverableDone: false,
+                            question: 'Final sign-off (Round ' + roundNum + ')',
+                            followup: 'Are you ready to lock in the details above for your ' + item.subject.lower + ' website?',
+                            answer: '',
+                            source: 'missing',
+                            resolved: false,
+                            delegated: false
+                        }];
+                    }
+                    return missing.map(function (r, i) {
+                        return {
+                            id: 'r' + roundNum + '_' + r.key + '_' + i,
+                            key: r.key,
+                            deliverable: r.deliverable,
+                            deliverableDone: Boolean(r.deliverableDone),
+                            question: r.question.replace(/\s*\(Round \d+\)$/i, '') + ' (Round ' + roundNum + ')',
+                            followup: r.followup,
+                            answer: r.answer || '',
+                            source: r.source === 'partial' ? 'partial' : 'missing',
+                            validationNote: r.validationNote || '',
+                            resolved: false,
+                            delegated: false
+                        };
+                    });
+                }
+
+                const subj = item.subject.lower;
+                const signals = extractSignalsFromRaw(item.raw);
+                return [
+                    {
+                        id: 'r1_scope_0',
+                        key: 'scope',
+                        deliverable: 'Core ' + item.subject.label + ' Sections',
+                        deliverableDone: false,
+                        question: 'Scope & sections for ' + subj,
+                        followup: 'What specific items, categories, or sections should appear on the ' + subj + ' website?',
+                        answer: '',
+                        source: 'missing',
+                        resolved: false,
+                        delegated: false
+                    },
+                    {
+                        id: 'r1_pricing_1',
+                        key: 'budget',
+                        deliverable: 'Pricing / Catalog Details',
+                        deliverableDone: false,
+                        question: 'Pricing & availability',
+                        followup: 'Should prices, stock/availability, or packages be shown—and if so, what are they?',
+                        answer: '',
+                        source: 'missing',
+                        resolved: false,
+                        delegated: false
+                    },
+                    {
+                        id: 'r1_channel_2',
+                        key: 'channel',
+                        deliverable: 'Contact / Inquiry Block',
+                        deliverableDone: false,
+                        question: 'Customer contact details',
+                        followup: 'What phone/WhatsApp number, email, or address should visitors use to reach you?',
+                        answer: signals.channel ? (signals.channel + ' mentioned (contact details needed)') : '',
+                        source: signals.channel ? 'partial' : 'missing',
+                        validationNote: signals.channel ? 'Exact number or email not provided in request' : '',
+                        resolved: false,
+                        delegated: false
+                    },
+                    {
+                        id: 'r1_hours_3',
+                        key: 'timing',
+                        deliverable: 'Hours & Delivery/Launch Info',
+                        deliverableDone: false,
+                        question: 'Hours, delivery & timeline',
+                        followup: 'What are your operating hours, delivery/service areas (if any), and target launch date?',
+                        answer: '',
+                        source: 'missing',
+                        resolved: false,
+                        delegated: false
+                    }
+                ];
+            }
+
+            function validateContactAnswer(text) {
+                const raw = String(text || '');
+                const emailCandidates = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+(?:\.[A-Z]{2,})?/gi) || [];
+                const validEmails = emailCandidates.filter(function (e) {
+                    return /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(e.replace(/[\[\]]/g, ''));
+                });
+                const hasInvalidEmail = emailCandidates.length > validEmails.length;
+
+                const withoutEmails = raw.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\S*/gi, ' ');
+                const withoutPrices = withoutEmails.replace(/(?:₹|rs\.?|\$)\s*\d[\d,.]*/gi, ' ');
+                const phoneMatches = withoutPrices.match(/(?:\+?\d[\d\s\-()]{6,18}\d)/g) || [];
+                const validPhones = [];
+                let hasShortPhone = false;
+
+                phoneMatches.forEach(function (pm) {
+                    const digits = pm.replace(/\D/g, '');
+                    if (digits.length >= 10 && digits.length <= 15) validPhones.push(digits);
+                    else if (digits.length >= 4) hasShortPhone = true;
+                });
+
+                const mentionsPhone = /\b(whatsapp|phone|mobile|number|call)\b/i.test(raw);
+                const mentionsEmail = /\b(email|e-mail|mail|gmail)\b/i.test(raw);
+
+                if (hasInvalidEmail) return { valid: false, reason: 'Invalid email format (needs @domain.com)', phone: validPhones[0] || '', email: validEmails[0] || '' };
+                if (hasShortPhone && !validPhones.length) return { valid: false, reason: 'Phone/WhatsApp must be 10–15 digits', phone: '', email: validEmails[0] || '' };
+                if (mentionsPhone && !validPhones.length && !validEmails.length) return { valid: false, reason: 'Missing valid 10–15 digit WhatsApp/phone', phone: '', email: '' };
+                if (mentionsEmail && !validEmails.length && !validPhones.length) return { valid: false, reason: 'Missing valid email address', phone: '', email: '' };
+                if (validPhones.length || validEmails.length) return { valid: true, reason: '', phone: validPhones[0] || '', email: validEmails[0] || '' };
+                return { valid: false, reason: 'Provide a valid WhatsApp/phone or email', phone: '', email: '' };
+            }
+
+            function applyReply(rows, replyText) {
+                const lines = (replyText || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return !isGreeting(l); });
+                const numbered = {};
+                lines.forEach(function (line) {
+                    const m = line.match(/^(?:[-*•]\s*)?(?:\*\*)?(\d+)[\).\:-]\s*(?:\*\*)?(.+)$/);
+                    if (m) {
+                        const body = stripMd(m[2].replace(/^\*\*(.+?)\*\*[:\s-]*/, ''));
+                        if (body) numbered[Number(m[1])] = body;
+                    }
+                });
+                rows.forEach(function (row, idx) {
+                    let ans = numbered[idx + 1];
+                    if (!ans && row.key === 'channel') {
+                        const contactLine = lines.find(function (l) { return /whatsapp|email|@|\+?\d{10,}/i.test(l); });
+                        if (contactLine) ans = stripMd(contactLine);
+                    }
+                    if (!ans) return;
+                    row.answer = ans;
+                    row.validationNote = '';
+                    if (/^(you handle it|you decide|up to you)$/i.test(ans)) {
+                        row.delegated = true; row.resolved = false; row.source = 'delegated';
+                        return;
+                    }
+                    if (/^(not sure|unsure|tbd|\?|-)$/i.test(ans)) {
+                        row.delegated = false; row.resolved = false; row.source = 'missing';
+                        return;
+                    }
+                    if (row.key === 'channel') {
+                        const check = validateContactAnswer(ans);
+                        row.resolved = check.valid;
+                        row.delegated = false;
+                        row.source = check.valid ? 'reply' : 'partial';
+                        row.validationNote = check.valid ? '' : check.reason;
+                    } else {
+                        row.resolved = true; row.delegated = false; row.source = 'reply';
+                    }
+                });
+            }
+
+            function collectConfirmedAnswers(item) {
+                const map = {};
+                const rNums = Object.keys(item.rounds || {}).map(Number).sort(function (a, b) { return a - b; });
+                rNums.forEach(function (n) {
+                    (item.rounds[n] || []).forEach(function (r) {
+                        if (r.resolved && r.answer && r.answer.trim()) {
+                            map[r.key] = r.answer.trim();
+                        }
+                    });
+                });
+                return map;
+            }
+
+            function parseStorefrontSections(item, confirmed) {
+                const sections = [];
+                const seen = {};
+                function addSection(title, note) {
+                    const clean = String(title || '').replace(/\b(plus\s+about\s+us,?\s*gallery\s*(?:and|&)\s*contact|sections?:)\b/gi, '').trim();
+                    if (!clean || clean.length > 44) return;
+                    const t = titleCase(clean);
+                    const key = t.toLowerCase();
+                    if (seen[key]) return;
+                    seen[key] = true;
+                    sections.push({ title: t, note: note || '' });
+                }
+
+                (item.modules || []).forEach(function (m) { addSection(m, ''); });
+
+                const scopeAns = confirmed.scope || '';
+                if (scopeAns) {
+                    const parenItems = [];
+                    scopeAns.replace(/\(([^)]+)\)/g, function (_, inner) {
+                        inner.split(/,|and|\//i).forEach(function (p) { parenItems.push(p.trim()); });
+                        return ' ';
+                    });
+                    const cleanedScope = scopeAns
+                        .replace(/^sections?:\s*/i, '')
+                        .replace(/\([^)]*\)/g, '')
+                        .replace(/\b(plus\s+about\s+us,?\s*gallery\s*(?:and|&)\s*contact)\b/gi, '');
+                    cleanedScope.split(/,|and|\//i).forEach(function (part) {
+                        const p = part.trim();
+                        if (/^home$/i.test(p)) return;
+                        addSection(p, '');
+                    });
+                    parenItems.forEach(function (p) { addSection(p, ''); });
+                }
+
+                if (!sections.length) {
+                    addSection(item.subject.label, '');
+                }
+
+                const pricingAns = confirmed.budget || '';
+                const stockHint = /in stock/i.test(pricingAns) ? 'In stock' : (/made to order/i.test(pricingAns) ? 'Made to order' : '');
+                const priceMatch = pricingAns.match(/(?:₹|rs\.?|\$)\s*\d[\d,.]*/i);
+                const priceHint = priceMatch ? ('From ' + priceMatch[0]) : '';
+
+                return sections.slice(0, 6).map(function (s, idx) {
+                    const badges = [];
+                    if (idx === 0 && priceHint) badges.push(priceHint);
+                    if (stockHint) badges.push(stockHint);
+                    return { title: s.title, badge: badges.join(' · ') };
+                });
+            }
+
+            // Renders a real, minimal storefront tailored strictly to the client's subject & confirmed facts.
+            function buildStorefrontPreviewHtml(item) {
+                const accent = (item.subject && item.subject.accent) || '#334155';
+                const brand = esc(item.label);
+                const subjectLabel = esc(item.subject ? item.subject.label : 'Store');
+                const confirmed = collectConfirmedAnswers(item);
+                const cards = parseStorefrontSections(item, confirmed);
+
+                const hoursText = (confirmed.timing || '').replace(/^hours?,?\s*delivery\s*(?:and|&)\s*launch:\s*/i, '').trim();
+                const contactRaw = confirmed.channel || '';
+                const contactCheck = validateContactAnswer(contactRaw);
+                const addressMatch = contactRaw.match(/address:\s*([^.\n]+)/i);
+                const addressText = addressMatch && !/\[/.test(addressMatch[1]) ? addressMatch[1].trim() : '';
+                const phoneText = contactCheck.phone || '';
+                const emailText = contactCheck.email || '';
+
+                const footerBits = [];
+                if (hoursText) footerBits.push('<div><strong>Hours &amp; Delivery</strong><p>' + esc(hoursText) + '</p></div>');
+                if (phoneText || emailText || addressText) {
+                    const lines = [];
+                    if (phoneText) lines.push('Phone / WhatsApp: ' + esc(phoneText));
+                    if (emailText) lines.push('Email: ' + esc(emailText));
+                    if (addressText) lines.push(esc(addressText));
+                    footerBits.push('<div><strong>Contact</strong><p>' + lines.join(' · ') + '</p></div>');
+                }
+
+                const cardsJson = JSON.stringify(cards);
+                const hasConfirmedInfo = Boolean(confirmed.scope || confirmed.budget || footerBits.length);
+
+                return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+                    '<style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:#fafaf9;color:#1c1917}' +
+                    'nav{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;background:#fff;border-bottom:1px solid #e7e5e4;position:sticky;top:0;z-index:10}' +
+                    '.brand{font-weight:800;font-size:1.1rem;color:' + accent + '}' +
+                    '.pill{font-size:.75rem;font-weight:600;padding:5px 12px;border-radius:999px;background:#f5f5f4;color:#57534e}' +
+                    '.hero{padding:40px 24px;background:#fff;border-bottom:1px solid #e7e5e4}' +
+                    '.wrap{max-width:920px;margin:0 auto}' +
+                    'h1{margin:6px 0 8px;font-size:2rem;line-height:1.15;letter-spacing:-.02em}' +
+                    '.sub{margin:0;color:#57534e;font-size:.98rem}' +
+                    '.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}' +
+                    '.tab{padding:6px 12px;border-radius:999px;border:1px solid #d6d3d1;background:#fff;font-size:.8rem;font-weight:600;cursor:pointer}' +
+                    '.tab.active{background:' + accent + ';color:#fff;border-color:' + accent + '}' +
+                    '.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}' +
+                    '.card{background:#fff;border:1px solid #e7e5e4;border-radius:14px;padding:16px}' +
+                    '.card-title{font-weight:700;font-size:1rem;margin:0 0 6px}' +
+                    '.card-badge{display:inline-block;font-size:.72rem;font-weight:700;color:' + accent + ';background:#f5f5f4;padding:3px 8px;border-radius:999px}' +
+                    '.meta{margin-top:20px;background:#fff;border:1px solid #e7e5e4;border-radius:14px;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}' +
+                    '.meta strong{display:block;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:#78716c;margin-bottom:4px}' +
+                    '.meta p{margin:0;font-size:.88rem;color:#292524;line-height:1.45}' +
+                    '.empty-note{margin-top:16px;font-size:.84rem;color:#78716c}' +
+                    '</style></head><body>' +
+                    '<nav><div class="brand">' + brand + '</div><span class="pill">' + subjectLabel + '</span></nav>' +
+                    '<section class="hero"><div class="wrap"><div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:' + accent + '">' + subjectLabel + '</div>' +
+                    '<h1>' + brand + '</h1><p class="sub">' + (cards.length > 1 ? 'Browse our current categories below.' : 'Simple storefront draft.') + '</p></div></section>' +
+                    '<main class="wrap" style="padding:26px 20px 36px"><div class="tabs" id="tabs"></div><div class="grid" id="cards"></div>' +
+                    (footerBits.length ? '<section class="meta">' + footerBits.join('') + '</section>' : '') +
+                    (!hasConfirmedInfo ? '<p class="empty-note">Add confirmed answers in the brief to populate pricing, hours, and contact details here.</p>' : '') +
+                    '</main>' +
+                    '<script>var CARDS=' + cardsJson + ';var active="All";var tabs=document.getElementById("tabs");var grid=document.getElementById("cards");' +
+                    'function render(){var list=["All"].concat(CARDS.map(function(c){return c.title;}));' +
+                    'tabs.innerHTML=list.map(function(t){return"<button type=button class=\\"tab "+(t===active?"active":"")+"\\" data-t=\\""+t+"\\">"+t+"</button>";}).join("");' +
+                    'tabs.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){active=b.dataset.t;render();};});' +
+                    'var items=active==="All"?CARDS:CARDS.filter(function(c){return c.title===active;});' +
+                    'grid.innerHTML=items.map(function(c){return"<div class=\\"card\\"><div class=\\"card-title\\">"+c.title+"</div>"+(c.badge?"<span class=\\"card-badge\\">"+c.badge+"</span>":"")+"</div>";}).join("");}render();' +
+                    END_SCRIPT + '</body></html>';
+            }
+
+            function buildComprehensiveBriefText(item, rNum) {
+                const rows = getRows(item, rNum);
+                const signals = extractSignalsFromRaw(item.raw);
+
+                const confirmedItems = ['Request Subject: ' + item.subject.label];
+                if ((item.modules || []).length) confirmedItems.push('Explicitly Stated Items: ' + item.modules.join(', '));
+                signals.confirmed.forEach(function (c) { confirmedItems.push(c); });
+                rows.filter(function (r) { return r.resolved; }).forEach(function (r) {
+                    confirmedItems.push(r.question + ': ' + r.answer);
+                });
+
+                const unclearItems = signals.unclear.slice();
+                rows.filter(function (r) { return !r.resolved && r.source === 'partial'; }).forEach(function (r) {
+                    unclearItems.push(r.question + ': ' + (r.answer || 'Partial') + (r.validationNote ? ' (' + r.validationNote + ')' : ''));
+                });
+
+                const missingItems = rows
+                    .filter(function (r) { return !r.resolved && !r.delegated && r.source !== 'partial'; })
+                    .map(function (r) { return r.question + ' (needed for ' + r.deliverable + ')'; });
+
+                const deliverablesLines = rows.map(function (r) {
+                    const state = r.deliverableDone ? '[x]' : '[ ]';
+                    const detail = r.resolved ? ' — Ready (' + r.answer + ')' : (r.delegated ? ' — Builder call' : ' — Pending client input');
+                    return '- ' + state + ' ' + r.deliverable + detail;
+                });
+
+                const questionsLines = rows
+                    .filter(function (r) { return !r.resolved && !r.delegated; })
+                    .map(function (r, idx) { return (idx + 1) + '. ' + r.followup; });
+
+                const quotedRaw = item.raw.split(/\r?\n/).map(function (line) { return '> ' + line; }).join('\n');
+
+                return [
+                    'PROJECT BRIEF: ' + item.label + ' (' + item.subject.label + ') — Round ' + rNum,
+                    '====================================================================',
+                    '',
+                    '1. ORIGINAL REQUEST (QUOTED)',
+                    quotedRaw,
+                    '',
+                    '2. CONFIRMED REQUIREMENTS',
+                    confirmedItems.map(function (x) { return '- ' + x; }).join('\n'),
+                    '',
+                    '3. UNCLEAR WORDING (NEEDS CLARIFICATION)',
+                    unclearItems.length ? unclearItems.map(function (x) { return '- ' + x; }).join('\n') : '- No ambiguous wording flagged.',
+                    '',
+                    '4. DECISIONS STILL MISSING',
+                    missingItems.length ? missingItems.map(function (x) { return '- ' + x; }).join('\n') : '- All required decisions resolved.',
+                    '',
+                    '5. DELIVERABLES CHECKLIST',
+                    deliverablesLines.join('\n'),
+                    '',
+                    '6. QUESTIONS FOR THE CLIENT',
+                    questionsLines.length ? questionsLines.join('\n') : '- None — all questions answered.'
+                ].join('\n');
+            }
+
+            function refreshPreviewFrame(item) {
+                if (!item) return;
+                const html = buildStorefrontPreviewHtml(item);
+                item.previewHtml = html;
+                persistQueue();
+                const confirmedCount = Object.keys(collectConfirmedAnswers(item)).length;
+                previewTemplateLabel.textContent = item.label + ' • ' + item.subject.label + ' storefront • ' + confirmedCount + ' confirmed answers';
+                sitePreviewFrame.srcdoc = html;
+            }
+
+            function saveItemWithSnapshot(item, showMsg) {
+                item.updatedAt = Date.now();
+                item.previewHtml = buildStorefrontPreviewHtml(item);
+                persistQueue();
+                if (showMsg) showToast('Saved snapshot for ' + item.label);
+            }
+
+            function createItem(raw, label, reply) {
+                const subject = deriveSubjectFromRequest(raw);
+                const modules = extractExplicitItems(raw);
+                const cleanLabel = cleanBrandName(raw, label, subject);
+                const item = {
+                    id: 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    label: cleanLabel,
+                    subject: subject,
+                    modules: modules,
+                    raw: (raw || '').trim(),
+                    reply: (reply || '').trim(),
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                    currentRound: 1,
+                    viewRound: 1,
+                    rounds: {},
+                    customBriefDraft: '',
+                    briefEditedManually: false,
+                    previewHtml: ''
+                };
+                const r1 = buildTailoredQuestions(item, 1, []);
+                if (item.reply) applyReply(r1, item.reply);
+                item.rounds[1] = r1;
+                item.customBriefDraft = buildComprehensiveBriefText(item, 1);
+                item.previewHtml = buildStorefrontPreviewHtml(item);
+                return item;
+            }
+
+            function getActive() { return queueItems.find(function (x) { return x.id === activeId; }) || null; }
+            function getRows(item, r) {
+                const num = r || item.viewRound || 1;
+                if (!item.rounds[num]) item.rounds[num] = buildTailoredQuestions(item, num, item.rounds[num - 1] || []);
+                return item.rounds[num];
+            }
+
+            function renderQueue() {
+                queueCountBadge.textContent = String(queueItems.length);
+                if (!queueItems.length) {
+                    queueList.innerHTML = '<div class="col-span-full text-xs text-slate-500 p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center">No saved client requests yet. Pick a sample or paste a request above to auto-save.</div>';
+                    return;
+                }
+                queueList.innerHTML = queueItems.map(function (item) {
+                    const rows = getRows(item, item.viewRound);
+                    const needed = rows.filter(function (r) { return !r.resolved && !r.delegated; }).length;
+                    const stamp = item.updatedAt ? new Date(item.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                    return '<div data-id="' + item.id + '" class="q-card p-3.5 rounded-xl border cursor-pointer flex flex-col justify-between gap-2 ' + (item.id === activeId ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/50') + '">' +
+                        '<div><div class="font-bold text-sm truncate">' + esc(item.label) + '</div>' +
+                        '<div class="text-xs text-slate-500 mt-1">' + esc(item.subject.label) + ' &bull; ' + needed + ' missing' + (stamp ? ' &bull; ' + stamp : '') + '</div></div>' +
+                        '<div class="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-800">' +
+                        '<span class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Review brief</span>' +
+                        '<button type="button" data-del="' + item.id + '" class="del-btn text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer">Delete</button></div></div>';
+                }).join('');
+                queueList.querySelectorAll('.q-card').forEach(function (el) {
+                    el.addEventListener('click', function () { selectItem(el.getAttribute('data-id')); });
+                });
+                queueList.querySelectorAll('.del-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        const delId = btn.getAttribute('data-del');
+                        queueItems = queueItems.filter(function (x) { return x.id !== delId; });
+                        if (activeId === delId) activeId = queueItems[0] ? queueItems[0].id : null;
+                        persistQueue();
+                        renderQueue();
+                        renderWorkspace(getActive(), true);
+                        showToast('Removed saved request');
+                    });
+                });
+            }
+
+            function renderWorkspace(item, forceSyncBrief) {
+                if (!item) { resultsWorkspace.classList.add('hidden'); return; }
+                resultsWorkspace.classList.remove('hidden');
+                detectedDomainBadge.textContent = 'Subject: ' + item.subject.label;
+                detectedFeaturesBadge.textContent = 'Stated items: ' + ((item.modules || []).length ? item.modules.join(', ') : 'none');
+                verbatimDisplay.textContent = '“' + item.raw + '”';
+                clientReplyInput.value = item.reply || '';
+
+                const rNum = item.viewRound || 1;
+                const rows = getRows(item, rNum);
+                const signals = extractSignalsFromRaw(item.raw);
+
+                const rNums = Object.keys(item.rounds).map(Number).sort(function (a, b) { return a - b; });
+                roundPills.innerHTML = rNums.map(function (n) {
+                    return '<button type="button" data-r="' + n + '" class="r-pill px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer ' + (n === rNum ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800') + '">Round ' + n + '</button>';
+                }).join('');
+                roundPills.querySelectorAll('.r-pill').forEach(function (b) {
+                    b.addEventListener('click', function () {
+                        item.viewRound = Number(b.getAttribute('data-r'));
+                        persistQueue();
+                        renderWorkspace(item, true);
+                    });
+                });
+
+                const confirmedRows = rows.filter(function (r) { return r.resolved; });
+                const unclearRows = rows.filter(function (r) { return !r.resolved && r.source === 'partial'; });
+                const missingRows = rows.filter(function (r) { return !r.resolved && !r.delegated && r.source !== 'partial'; });
+
+                const totalConfirmedCount = confirmedRows.length + signals.confirmed.length + 1;
+                const totalUnclearCount = unclearRows.length + signals.unclear.length;
+                const totalMissingCount = missingRows.length;
+
+                countConfirmed.textContent = String(totalConfirmedCount);
+                countUnclear.textContent = String(totalUnclearCount);
+                countFollowups.textContent = String(totalMissingCount);
+                replyStatus.textContent = totalMissingCount ? (totalMissingCount + ' missing') : 'All confirmed';
+
+                const confirmedHtmlItems = ['<li><strong>Subject:</strong> ' + esc(item.subject.label) + '</li>'];
+                if ((item.modules || []).length) {
+                    confirmedHtmlItems.push('<li><strong>Stated items:</strong> ' + esc(item.modules.join(', ')) + '</li>');
+                }
+                signals.confirmed.forEach(function (c) { confirmedHtmlItems.push('<li>' + esc(c) + '</li>'); });
+                confirmedRows.forEach(function (r) { confirmedHtmlItems.push('<li><strong>' + esc(r.question) + ':</strong> ' + esc(r.answer) + '</li>'); });
+                confirmedList.innerHTML = confirmedHtmlItems.join('');
+
+                const unclearHtmlItems = signals.unclear.map(function (u) { return '<li>' + esc(u) + '</li>'; });
+                unclearRows.forEach(function (r) {
+                    unclearHtmlItems.push('<li><strong>' + esc(r.question) + ':</strong> ' + esc(r.answer) + (r.validationNote ? ' <em>(' + esc(r.validationNote) + ')</em>' : '') + '</li>');
+                });
+                unclearList.innerHTML = unclearHtmlItems.length ? unclearHtmlItems.join('') : '<li class="text-slate-400">No unclear wording flagged.</li>';
+
+                missingList.innerHTML = missingRows.length
+                    ? missingRows.map(function (r) { return '<li><strong>' + esc(r.question) + '</strong> &rarr; ' + esc(r.followup) + '</li>'; }).join('')
+                    : '<li class="text-emerald-600 font-semibold">All decisions resolved.</li>';
+
+                roundAuditBanner.className = 'mb-3 p-3 rounded-xl border text-xs sm:text-sm font-semibold ' + (totalMissingCount ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-emerald-50 border-emerald-300 text-emerald-900');
+                roundAuditBanner.textContent = 'Round ' + rNum + ' (' + item.subject.label + '): ' + totalConfirmedCount + ' confirmed, ' + totalUnclearCount + ' unclear, ' + totalMissingCount + ' missing decisions.';
+
+                followupTableBody.innerHTML = rows.map(function (r, idx) {
+                    const badge = r.delegated ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800">YOUR CALL</span>'
+                        : r.source === 'partial' ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">UNCLEAR</span>'
+                        : r.resolved ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">CONFIRMED</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900">MISSING</span>';
+                    const noteHtml = r.validationNote && !r.resolved
+                        ? '<div class="text-[11px] text-rose-600 font-medium">' + esc(r.validationNote) + '</div>'
+                        : '';
+                    return '<tr><td class="py-2.5 pr-3 space-y-1.5"><div class="font-semibold">' + esc(r.question) + '</div>' +
+                        '<div class="text-[11px] text-slate-500">Ask client: ' + esc(r.followup) + '</div>' +
+                        '<input type="text" data-idx="' + idx + '" value="' + esc(r.answer || '') + '" placeholder="Type or paste answer..." class="ans-inp w-full rounded-lg px-2.5 py-1 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600">' + noteHtml + '</td>' +
+                        '<td class="py-2.5 px-3"><label class="inline-flex items-center gap-2 cursor-pointer select-none">' +
+                        '<input type="checkbox" data-idx="' + idx + '" class="deliv-chk rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" ' + (r.deliverableDone ? 'checked' : '') + '>' +
+                        '<span class="text-xs font-semibold ' + (r.deliverableDone ? 'line-through text-slate-400' : 'text-slate-700 dark:text-slate-200') + '">' + esc(r.deliverable) + '</span></label></td>' +
+                        '<td class="py-2.5 px-3">' + badge + '</td>' +
+                        '<td class="py-2.5 pl-3"><button type="button" data-idx="' + idx + '" class="tog-btn text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer ' + (r.resolved ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white') + '">' + (r.resolved ? 'Reopen' : 'Confirm') + '</button></td></tr>';
+                }).join('');
+
+                followupTableBody.querySelectorAll('.deliv-chk').forEach(function (chk) {
+                    chk.addEventListener('change', function (e) {
+                        rows[Number(e.target.getAttribute('data-idx'))].deliverableDone = e.target.checked;
+                        saveItemWithSnapshot(item, false);
+                        renderWorkspace(item, true);
+                    });
+                });
+
+                followupTableBody.querySelectorAll('.ans-inp').forEach(function (inp) {
+                    inp.addEventListener('input', function (e) {
+                        const idx = Number(e.target.getAttribute('data-idx'));
+                        const r = rows[idx];
+                        r.answer = e.target.value;
+                        if (r.key === 'channel') {
+                            const check = validateContactAnswer(r.answer);
+                            r.resolved = check.valid;
+                            r.validationNote = check.valid ? '' : check.reason;
+                            r.source = check.valid ? 'reply' : (r.answer.trim() ? 'partial' : 'missing');
+                        } else {
+                            r.resolved = Boolean(r.answer.trim()) && !/^(not sure|unsure|tbd|\?|-)$/i.test(r.answer.trim());
+                            r.validationNote = '';
+                            r.source = r.resolved ? 'reply' : 'missing';
+                        }
+                        saveItemWithSnapshot(item, false);
+                        renderWorkspace(item, true);
+                        const next = followupTableBody.querySelector('.ans-inp[data-idx="' + idx + '"]');
+                        if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+                    });
+                });
+
+                followupTableBody.querySelectorAll('.tog-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const r = rows[Number(btn.getAttribute('data-idx'))];
+                        r.resolved = !r.resolved;
+                        if (r.resolved) r.validationNote = '';
+                        r.source = r.resolved ? 'reply' : 'missing';
+                        saveItemWithSnapshot(item, false);
+                        renderWorkspace(item, true);
+                        renderQueue();
+                    });
+                });
+
+                if (forceSyncBrief || !item.briefEditedManually || !item.customBriefDraft) {
+                    item.customBriefDraft = buildComprehensiveBriefText(item, rNum);
+                    item.briefEditedManually = false;
+                }
+                draftBriefText.value = item.customBriefDraft;
+                refreshPreviewFrame(item);
+            }
+
+            function selectItem(id) {
+                activeId = id;
+                const item = getActive();
+                if (!item) return;
+                rawInput.value = item.raw;
+                clientNameInput.value = item.label;
+                renderQueue();
+                renderWorkspace(item, false);
+            }
+
+            draftBriefText.addEventListener('input', function () {
+                const item = getActive();
+                if (!item) return;
+                item.customBriefDraft = draftBriefText.value;
+                item.briefEditedManually = true;
+                persistQueue();
+            });
+
+            regenBriefBtn.addEventListener('click', function () {
+                const item = getActive();
+                if (!item) return;
+                item.briefEditedManually = false;
+                renderWorkspace(item, true);
+                persistQueue();
+                showToast('Brief synced with latest table & checklist');
+            });
+
+            document.querySelectorAll('.sample-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const sample = JUDGE_SAMPLES[btn.getAttribute('data-sample')];
+                    if (!sample) return;
+                    const item = createItem(sample.raw, sample.label, '');
+                    queueItems.unshift(item);
+                    activeId = item.id;
+                    saveItemWithSnapshot(item, false);
+                    selectItem(item.id);
+                    showToast('Loaded & saved ' + sample.label);
+                });
+            });
+
+            analyzeBtn.addEventListener('click', function () {
+                const raw = rawInput.value.trim();
+                if (!raw) { showToast('Paste a client request first'); return; }
+                const existing = getActive();
+                if (existing && existing.raw === raw) {
+                    const subj = deriveSubjectFromRequest(raw);
+                    existing.label = cleanBrandName(raw, clientNameInput.value, subj);
+                    existing.subject = subj;
+                    existing.modules = extractExplicitItems(raw);
+                    saveItemWithSnapshot(existing, false);
+                    renderQueue();
+                    renderWorkspace(existing, true);
+                    showToast('Updated & saved brief');
+                    return;
+                }
+                const item = createItem(raw, clientNameInput.value, '');
+                queueItems.unshift(item);
+                activeId = item.id;
+                saveItemWithSnapshot(item, false);
+                selectItem(item.id);
+                showToast('Built & auto-saved brief');
+            });
+
+            newRequestBtn.addEventListener('click', function () {
+                activeId = null;
+                rawInput.value = '';
+                clientNameInput.value = '';
+                detectedDomainBadge.textContent = 'Subject: Waiting';
+                detectedFeaturesBadge.textContent = 'Stated items: none';
+                renderQueue();
+                renderWorkspace(null);
+                rawInput.focus();
+                showToast('Ready for a new client request');
+            });
+
+            saveReplyBtn.addEventListener('click', function () {
+                const item = getActive(); if (!item) return;
+                item.reply = clientReplyInput.value.trim();
+                applyReply(getRows(item, item.viewRound), item.reply);
+                saveItemWithSnapshot(item, false);
+                renderWorkspace(item, true);
+                renderQueue();
+                showToast('Answers applied & brief updated');
+            });
+
+            clearAnswersBtn.addEventListener('click', function () {
+                const item = getActive(); if (!item) return;
+                item.reply = '';
+                item.rounds[item.viewRound] = buildTailoredQuestions(item, item.viewRound, item.rounds[item.viewRound - 1] || []);
+                saveItemWithSnapshot(item, false);
+                renderWorkspace(item, true);
+            });
+
+            nextRoundBtn.addEventListener('click', function () {
+                const item = getActive(); if (!item) return;
+                const next = (item.currentRound || 1) + 1;
+                const prev = getRows(item, item.currentRound || 1);
+                item.currentRound = next; item.viewRound = next;
+                item.rounds[next] = buildTailoredQuestions(item, next, prev);
+                saveItemWithSnapshot(item, false);
+                renderWorkspace(item, true); renderQueue();
+            });
+
+            prevRoundBtn.addEventListener('click', function () {
+                const item = getActive(); if (!item || item.viewRound <= 1) return;
+                item.viewRound -= 1; persistQueue(); renderWorkspace(item, true);
+            });
+
+            addRoundQBtn.addEventListener('click', function () {
+                const item = getActive(); const txt = customRoundQInput.value.trim();
+                if (!item || !txt) return;
+                getRows(item, item.viewRound).push({
+                    id: 'cq_' + Date.now(),
+                    key: 'cq_' + Date.now(),
+                    deliverable: txt,
+                    deliverableDone: false,
+                    question: txt,
+                    followup: txt,
+                    answer: '',
+                    source: 'missing',
+                    resolved: false,
+                    delegated: false
+                });
+                customRoundQInput.value = '';
+                saveItemWithSnapshot(item, false);
+                renderWorkspace(item, true);
+            });
+
+            copyFollowupBtn.addEventListener('click', function () {
+                const item = getActive(); if (!item) return;
+                const missing = getRows(item, item.viewRound).filter(function (r) { return !r.resolved && !r.delegated; });
+                const subject = item.subject.lower;
+                const text = missing.length
+                    ? 'Quick questions for your ' + subject + ' website:\n' + missing.map(function (m, i) { return (i + 1) + '. ' + m.followup; }).join('\n')
+                    : 'All details for your ' + subject + ' website are confirmed.';
+                navigator.clipboard?.writeText(text);
+                showToast('Client questions copied');
+            });
+
+            copyBriefBtn.addEventListener('click', function () {
+                navigator.clipboard?.writeText(draftBriefText.value);
+                showToast('Complete brief copied to clipboard');
+            });
+
+            updatePreviewBtn.addEventListener('click', function () {
+                const item = getActive(); if (!item) return;
+                saveItemWithSnapshot(item, false);
+                refreshPreviewFrame(item);
+                showToast('Live preview updated');
+            });
+
+            saveSnapshotBtn.addEventListener('click', function () {
+                const item = getActive(); if (!item) return;
+                saveItemWithSnapshot(item, true);
+                renderQueue();
+            });
+
+            downloadSiteBtn.addEventListener('click', function () {
+                const item = getActive(); if (!item) return;
+                const html = item.previewHtml || buildStorefrontPreviewHtml(item);
+                const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = 'index.html'; a.click(); URL.revokeObjectURL(url);
+            });
+
+            clearBtn.addEventListener('click', function () {
+                rawInput.value = '';
+                clientNameInput.value = '';
+                detectedDomainBadge.textContent = 'Subject: Waiting';
+                detectedFeaturesBadge.textContent = 'Stated items: none';
+            });
+            themeToggle.addEventListener('click', function () { document.documentElement.classList.toggle('dark'); });
+
+            if (queueItems.length) {
+                activeId = queueItems[0].id;
+                renderQueue();
+                renderWorkspace(getActive(), false);
+            } else {
+                renderQueue();
+            }
+        })();
+    </script>
+</body>
+</html>
